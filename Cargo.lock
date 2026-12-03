@@ -2532,6 +2532,8 @@ dependencies = [
 [[package]]
 name = "laravel-template-engine"
 version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f9c518d935c05c35fdfe9f966ffb6b617d24fe1df4375148015f2fd972662242"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -2555,6 +2557,8 @@ dependencies = [
 [[package]]
 name = "laravel-template-engine-macros"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ead771bf81dcf9ea54c28d1b506dfec6519cc7125e7f35e025195510b1806e6"
 dependencies = [
  "proc-macro2",
  "quote",
