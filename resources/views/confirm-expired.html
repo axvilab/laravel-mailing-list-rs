@@ -1,0 +1,5 @@
+{% extends "mailing-list::layout" %}
+{% block content %}
+<h1>This link has expired</h1>
+<p>Confirmation links work for a limited time. Subscribe {% if list %}to {{ list }} {% endif %}again and we'll send you a fresh one.</p>
+{% endblock %}

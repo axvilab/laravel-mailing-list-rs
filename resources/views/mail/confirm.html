@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+<h1>{% if name %}Hi {{ name }}, please{% else %}Please{% endif %} confirm your subscription</h1>
+<p>You asked to get {{ list }}. Confirm it's you, and you're in:</p>
+{{ mail.button("Confirm subscription", url) }}
+<p>The link works for {{ expires_days }} days. If you didn't ask for this, ignore this email and you won't hear from us.</p>
+{% endblock %}

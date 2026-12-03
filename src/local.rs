@@ -1,0 +1,200 @@
+//! The `local` driver: subscribers in the application's database.
+
+use laravel::mail::{self, Mailable, Message};
+use laravel::model::{FoundOrCreated, create, update};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use laravel::view::{data, view};
+
+use crate::config::config;
+use crate::email::Email;
+use crate::events::{Confirmed, Forgotten, SubscriptionRequested, Unsubscribed};
+use crate::lists::{ListConfig, Subscribed, Subscription};
+use crate::models::{Status, Subscriber, Suppression};
+use crate::routes;
+
+pub(crate) async fn subscribe(
+    list: &ListConfig,
+    email: &Email,
+    subscription: Subscription,
+) -> laravel::Result<Subscribed> {
+    if is_suppressed(email).await? {
+        return Ok(Subscribed::Pending);
+    }
+    let found = Subscriber::first_or_create(
+        Subscriber::list.eq(&list.key) & Subscriber::email.eq(email.as_str()),
+        create!(Subscriber {
+            name: subscription.name.clone(),
+            locale: subscription.locale.clone(),
+            status: Status::Pending,
+            consent_source: subscription.source.clone(),
+            consent_ip: subscription.ip.clone(),
+            requested_at: laravel::now(),
+            ..
+        }),
+    )
+    .found_or_created()
+    .await?;
+
+    let subscriber = match found {
+        FoundOrCreated::Created(subscriber) => subscriber,
+        FoundOrCreated::Found(subscriber) => match subscriber.status {
+            Status::Subscribed => return Ok(Subscribed::AlreadySubscribed),
+            Status::Pending if sent_recently(&subscriber) => return Ok(Subscribed::Pending),
+            Status::Pending | Status::Unsubscribed => {
+                let mut subscriber = subscriber;
+                update!(subscriber {
+                    name: subscription.name.or(subscriber.name.clone()),
+                    locale: subscription.locale.or(subscriber.locale.clone()),
+                    status: Status::Pending,
+                    consent_source: subscription.source,
+                    consent_ip: subscription.ip,
+                    requested_at: laravel::now(),
+                    confirmed_at: None::<Timestamp>,
+                    unsubscribed_at: None::<Timestamp>,
+                })
+                .await?;
+                subscriber
+            }
+        },
+    };
+
+    send_confirmation(list, subscriber).await?;
+    SubscriptionRequested {
+        list: list.key.clone(),
+        email: email.to_string(),
+    }
+    .dispatch()
+    .await?;
+    Ok(Subscribed::Pending)
+}
+
+fn sent_recently(subscriber: &Subscriber) -> bool {
+    let wait = i64::from(config().confirm_resend_minutes).minutes();
+    subscriber
+        .confirmation_sent_at
+        .is_some_and(|sent| sent.plus(wait).is_future())
+}
+
+async fn send_confirmation(list: &ListConfig, mut subscriber: Subscriber) -> laravel::Result<()> {
+    let settings = config();
+    let expires = i64::from(settings.confirm_expires_days).days();
+    let url = laravel::url::temporary_signed_route(routes::confirm, expires, subscriber.id)?;
+    let mailable = ConfirmSubscription {
+        subject: settings.confirm_subject.replace("{list}", &list.name),
+        list: list.name.clone(),
+        name: subscriber.name.clone(),
+        url,
+        expires_days: settings.confirm_expires_days,
+    };
+    mail::to(subscriber.email.as_str()).queue(mailable).await?;
+    update!(subscriber {
+        confirmation_sent_at: laravel::now(),
+    })
+    .await?;
+    Ok(())
+}
+
+/// The email with the link that confirms a subscription. Its view is
+/// `mailing-list::mail.confirm`; override it in
+/// `resources/views/vendor/mailing-list/mail/confirm.html`.
+#[derive(Clone, Debug)]
+pub struct ConfirmSubscription {
+    /// The subject.
+    pub subject: String,
+    /// The list's name.
+    pub list: String,
+    /// The person's name, if known.
+    pub name: Option<String>,
+    /// The confirmation link.
+    pub url: String,
+    /// How many days the link works.
+    pub expires_days: u32,
+}
+
+impl Mailable for ConfirmSubscription {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(Message::new().subject(&self.subject).view(view(
+            "mailing-list::mail.confirm",
+            data! {
+                list => self.list,
+                name => self.name,
+                url => self.url,
+                expires_days => self.expires_days,
+            },
+        )))
+    }
+}
+
+/// Confirms the subscription `subscriber`. Confirming twice is fine.
+pub(crate) async fn confirm(mut subscriber: Subscriber) -> laravel::Result<Subscriber> {
+    if subscriber.status == Status::Subscribed {
+        return Ok(subscriber);
+    }
+    update!(subscriber {
+        status: Status::Subscribed,
+        confirmed_at: laravel::now(),
+        unsubscribed_at: None::<Timestamp>,
+    })
+    .await?;
+    Confirmed {
+        list: subscriber.list.clone(),
+        email: subscriber.email.clone(),
+    }
+    .dispatch()
+    .await?;
+    Ok(subscriber)
+}
+
+pub(crate) async fn unsubscribe(list: &ListConfig, email: &Email) -> laravel::Result<()> {
+    if let Some(subscriber) = find(list, email).await? {
+        leave(subscriber).await?;
+    }
+    Ok(())
+}
+
+/// Takes `subscriber` off their list. Doing it twice is fine.
+pub(crate) async fn leave(mut subscriber: Subscriber) -> laravel::Result<Subscriber> {
+    if subscriber.status == Status::Unsubscribed {
+        return Ok(subscriber);
+    }
+    update!(subscriber {
+        status: Status::Unsubscribed,
+        unsubscribed_at: laravel::now(),
+    })
+    .await?;
+    Unsubscribed {
+        list: subscriber.list.clone(),
+        email: subscriber.email.clone(),
+    }
+    .dispatch()
+    .await?;
+    Ok(subscriber)
+}
+
+pub(crate) async fn status(list: &ListConfig, email: &Email) -> laravel::Result<Option<Status>> {
+    Ok(find(list, email).await?.map(|subscriber| subscriber.status))
+}
+
+pub(crate) async fn forget(list: &ListConfig, email: &Email) -> laravel::Result<()> {
+    let Some(subscriber) = find(list, email).await? else {
+        return Ok(());
+    };
+    subscriber.delete().await?;
+    Forgotten {
+        list: list.key.clone(),
+        email: email.to_string(),
+    }
+    .dispatch()
+    .await
+}
+
+async fn find(list: &ListConfig, email: &Email) -> laravel::Result<Option<Subscriber>> {
+    Subscriber::first_where(Subscriber::list.eq(&list.key) & Subscriber::email.eq(email.as_str())).await
+}
+
+async fn is_suppressed(email: &Email) -> laravel::Result<bool> {
+    Ok(Suppression::first_where(Suppression::email.eq(email.as_str()))
+        .await?
+        .is_some())
+}
