@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-04
+
+### Added
+
+- Lists declared in code, kept in the application's database (`List::local`) or in a Mailchimp
+  audience (`List::mailchimp`, feature `mailchimp`), behind one API: `subscribe`, `unsubscribe`,
+  `status`, `is_subscribed`, `forget`.
+- Double opt-in with signed, expiring confirmation links, a consent record (source, IP, times),
+  and at most one confirmation email every 10 minutes per address.
+- `POST /{prefix}/{list}/subscribe` for forms, with a rate limit, answering forms, htmx and JSON.
+- One-click unsubscribe: signed links, a page with a button, and a CSRF-free `POST` for Gmail's
+  and Yahoo's `List-Unsubscribe-Post`.
+- Campaigns in Markdown or HTML, rendered per subscriber, sent from queued jobs that never mail
+  anyone twice, with a rate limit across workers, cancelling, statistics, and commands for copies
+  a crash left unknown and copies the mailer refused.
+- A suppression list checked at subscribe time and before each send.
+- laravel-template-engine (feature `template-engine`): the confirmation email and campaigns from
+  templates people edit, in each subscriber's language.
+- CSV import and export, and the commands `mailing-list:import`, `export`, `send`, `status`,
+  `resend-unknown`, `retry-failed`, `suppress` and `prune`.
+- Events: `SubscriptionRequested`, `Confirmed`, `Unsubscribed`, `Forgotten`, `CampaignFinished`.
