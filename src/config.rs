@@ -38,6 +38,10 @@ pub struct MailingListConfig {
     /// How many campaign emails go out a second, across every worker. `0` means no limit.
     #[env("MAILING_LIST_PER_SECOND", default = 10)]
     pub per_second: u32,
+    /// The Mailchimp API key, for lists declared with `List::mailchimp`. It ends in the account's
+    /// data center, as in `0123abc-us21`.
+    #[env("MAILCHIMP_API_KEY")]
+    pub mailchimp_api_key: Option<String>,
     /// How many days an unconfirmed subscription is kept before `mailing-list:prune` deletes it.
     #[env("MAILING_LIST_PRUNE_PENDING_DAYS", default = 30)]
     pub prune_pending_days: u32,

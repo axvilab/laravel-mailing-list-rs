@@ -14,6 +14,13 @@ use crate::models::Status;
 pub enum Driver {
     /// In the application's database. The package confirms, sends and unsubscribes.
     Local,
+    /// In a Mailchimp audience. Mailchimp confirms and sends; the package adds, reads and removes
+    /// members.
+    #[cfg(feature = "mailchimp")]
+    Mailchimp {
+        /// The audience id, from the audience's settings in Mailchimp.
+        audience: String,
+    },
 }
 
 /// A list as the application declares it in `MailingListServiceProvider::list`.
@@ -41,6 +48,18 @@ impl List {
         Self {
             name: None,
             driver: Driver::Local,
+        }
+    }
+
+    /// A list kept in the Mailchimp audience `audience`. Needs `MAILCHIMP_API_KEY`.
+    #[cfg(feature = "mailchimp")]
+    #[must_use]
+    pub fn mailchimp(audience: impl Into<String>) -> Self {
+        Self {
+            name: None,
+            driver: Driver::Mailchimp {
+                audience: audience.into(),
+            },
         }
     }
 
@@ -170,8 +189,10 @@ impl ListHandle {
     /// When the address is invalid, or the database or the queue fails.
     pub async fn subscribe(&self, subscription: Subscription) -> laravel::Result<Subscribed> {
         let email = Email::parse(&subscription.email)?;
-        match self.config.driver {
+        match &self.config.driver {
             Driver::Local => local::subscribe(&self.config, &email, subscription).await,
+            #[cfg(feature = "mailchimp")]
+            Driver::Mailchimp { audience } => crate::mailchimp::subscribe(audience, &email, subscription).await,
         }
     }
 
@@ -182,8 +203,10 @@ impl ListHandle {
     /// When the address is invalid or the database fails.
     pub async fn unsubscribe(&self, email: &str) -> laravel::Result<()> {
         let email = Email::parse(email)?;
-        match self.config.driver {
+        match &self.config.driver {
             Driver::Local => local::unsubscribe(&self.config, &email).await,
+            #[cfg(feature = "mailchimp")]
+            Driver::Mailchimp { audience } => crate::mailchimp::unsubscribe(audience, &email).await,
         }
     }
 
@@ -194,8 +217,10 @@ impl ListHandle {
     /// When the address is invalid or the database fails.
     pub async fn status(&self, email: &str) -> laravel::Result<Option<Status>> {
         let email = Email::parse(email)?;
-        match self.config.driver {
+        match &self.config.driver {
             Driver::Local => local::status(&self.config, &email).await,
+            #[cfg(feature = "mailchimp")]
+            Driver::Mailchimp { audience } => crate::mailchimp::status(audience, &email).await,
         }
     }
 
@@ -215,8 +240,10 @@ impl ListHandle {
     /// When the address is invalid or the database fails.
     pub async fn forget(&self, email: &str) -> laravel::Result<()> {
         let email = Email::parse(email)?;
-        match self.config.driver {
+        match &self.config.driver {
             Driver::Local => local::forget(&self.config, &email).await,
+            #[cfg(feature = "mailchimp")]
+            Driver::Mailchimp { audience } => crate::mailchimp::forget(audience, &email).await,
         }
     }
 }

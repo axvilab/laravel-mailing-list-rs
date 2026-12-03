@@ -98,3 +98,30 @@ pub async fn fresh_database(url: &str, name: &str) -> laravel::Result<Connection
 }
 
 pub(crate) use on_each_database;
+
+/// A test application on SQLite in memory with a local list, `blog`, and a Mailchimp list,
+/// `product`, on the audience `aud123` of an account in the `us21` data center.
+#[cfg(feature = "mailchimp")]
+pub async fn mailchimp_app(envs: &[(&'static str, &'static str)]) -> Application {
+    let mut connection = ConnectionConfig::new("sqlite::memory:");
+    connection.max_connections = 1;
+    let mut all = vec![("MAILCHIMP_API_KEY", "0123abcd-us21")];
+    all.extend_from_slice(envs);
+    let app = Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs(all)
+        .with_config(move |config, _| {
+            config.database.default = "app".into();
+            config.database.add_connection("app", connection);
+        })
+        .with_providers(|providers| {
+            providers.add(
+                MailingListServiceProvider::new()
+                    .list("blog", List::local())
+                    .list("product", List::mailchimp("aud123").name("Product news")),
+            );
+        })
+        .create();
+    app.command("migrate").await.assert_successful();
+    app
+}

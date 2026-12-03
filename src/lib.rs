@@ -34,6 +34,8 @@ mod email;
 pub mod events;
 pub mod lists;
 mod local;
+#[cfg(feature = "mailchimp")]
+mod mailchimp;
 pub mod models;
 mod render;
 mod routes;

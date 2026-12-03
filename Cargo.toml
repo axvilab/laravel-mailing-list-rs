@@ -13,6 +13,8 @@ categories = ["email", "web-programming"]
 include = ["src/**", "database/migrations/**", "resources/views/**", "build.rs", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "CHANGELOG.md"]
 
 [features]
+## Lists whose subscribers live in a Mailchimp audience.
+mailchimp = ["dep:md-5"]
 ## Enables Laravel's SQLite driver. Applications usually enable their driver on `laravel-rust`
 ## themselves, so these features only matter when nothing else selects a driver.
 sqlite = ["laravel-rust/database-sqlite"]
@@ -26,6 +28,7 @@ laravel-rust = { version = "0.1.5", default-features = false, features = ["datab
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing = "0.1"
+md-5 = { version = "0.11", optional = true }
 minijinja = { version = "~3.1", default-features = false, features = ["builtins", "fuel", "std_collections"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
@@ -34,4 +37,4 @@ laravel-rust = { version = "0.1.5", default-features = false, features = ["datab
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [package.metadata.docs.rs]
-features = ["sqlite"]
+features = ["sqlite", "mailchimp"]
