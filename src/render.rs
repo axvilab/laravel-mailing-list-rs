@@ -52,7 +52,7 @@ pub(crate) fn render(
         .render_str(body, &ctx)
         .map_err(|e| template_error("body", &e))?;
     let html = match format {
-        Format::Html => rendered,
+        Format::Html | Format::Template => rendered,
         Format::Markdown => markdown(&rendered),
     };
     let text = match text {

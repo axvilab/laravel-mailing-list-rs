@@ -39,6 +39,8 @@ mod mailchimp;
 pub mod models;
 mod render;
 mod routes;
+#[cfg(feature = "template-engine")]
+pub mod templates;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -60,6 +62,7 @@ use crate::lists::Lists;
 #[derive(Clone, Debug, Default)]
 pub struct MailingListServiceProvider {
     lists: BTreeMap<String, ListConfig>,
+    template_engine: bool,
 }
 
 impl MailingListServiceProvider {
@@ -93,6 +96,22 @@ impl MailingListServiceProvider {
     }
 }
 
+impl MailingListServiceProvider {
+    /// Sends the confirmation email from laravel-template-engine whenever an active
+    /// `mailing-list.confirm` template exists, in the subscriber's language. Register
+    /// `TemplateEngineServiceProvider` too.
+    #[cfg(feature = "template-engine")]
+    #[must_use]
+    pub fn with_template_engine(mut self) -> Self {
+        self.template_engine = true;
+        self
+    }
+}
+
+/// Whether the application asked for the template engine with `with_template_engine`.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct UseTemplateEngine(pub(crate) bool);
+
 impl ServiceProvider for MailingListServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
@@ -104,6 +123,7 @@ impl ServiceProvider for MailingListServiceProvider {
         app.views()
             .namespace("mailing-list", laravel::embed!("resources/views"));
         app.instance(Lists(Arc::new(self.lists.clone())));
+        app.instance(UseTemplateEngine(self.template_engine));
         let config = app.config().section::<MailingListConfig>().clone();
         app.routing().web(move |route| routes::register(route, &config));
     }

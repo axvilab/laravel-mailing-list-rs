@@ -64,6 +64,16 @@ impl CampaignDraft {
         self
     }
 
+    /// Sends the laravel-template-engine template `id`, of the type `mailing-list.campaign`, in each
+    /// subscriber's language. Its subject is the template's; the campaign's subject names the
+    /// campaign. Keep such templates inactive, so they only go out as campaigns.
+    #[cfg(feature = "template-engine")]
+    pub fn template(mut self, id: i64) -> Self {
+        self.format = Format::Template;
+        self.body = id.to_string();
+        self
+    }
+
     /// A plain-text part of your own. Without one, the text part is generated from the HTML.
     pub fn text(mut self, text: impl Into<String>) -> Self {
         self.text = Some(text.into());
@@ -87,7 +97,11 @@ impl CampaignDraft {
         if self.subject.trim().is_empty() || self.body.trim().is_empty() {
             return Err(laravel::Error::msg("a campaign needs a subject and a body"));
         }
-        render(self.format, &self.body, self.text.as_deref(), &Recipient::sample())?;
+        if self.format == Format::Template {
+            check_template(&self.body).await?;
+        } else {
+            render(self.format, &self.body, self.text.as_deref(), &Recipient::sample())?;
+        }
         create!(Campaign {
             list: self.list.key,
             subject: self.subject,
@@ -360,14 +374,85 @@ async fn deliver(campaign: &Campaign, list_name: &str, subscriber_id: i64) -> la
         return Ok(());
     }
 
-    let sent = match CampaignMail::new(campaign, list_name, &subscriber) {
-        Ok(mail) => mail::to(subscriber.email.as_str()).send(mail).await,
-        Err(error) => Err(error),
+    let sent = if campaign.format == Format::Template {
+        send_template(campaign, list_name, &subscriber).await
+    } else {
+        match CampaignMail::new(campaign, list_name, &subscriber) {
+            Ok(mail) => mail::to(subscriber.email.as_str()).send(mail).await.map(|_| ()),
+            Err(error) => Err(error),
+        }
     };
     match sent {
-        Ok(_) => mark(DeliveryStatus::Sent).sent_at(laravel::now()).await?,
+        Ok(()) => mark(DeliveryStatus::Sent).sent_at(laravel::now()).await?,
         Err(error) => mark(DeliveryStatus::Failed).error(error.to_string()).await?,
     };
+    Ok(())
+}
+
+/// Hands one subscriber's copy of a template campaign to laravel-template-engine, with the
+/// one-click unsubscribe headers. The template engine's queue sends it.
+#[cfg(feature = "template-engine")]
+async fn send_template(campaign: &Campaign, list_name: &str, subscriber: &Subscriber) -> laravel::Result<()> {
+    let id: i64 = campaign
+        .body
+        .parse()
+        .map_err(|_| laravel::Error::msg("the campaign doesn't name a template"))?;
+    let unsubscribe_url = laravel::url::signed_route(routes::unsubscribe, subscriber.id)?;
+    let mut recipient = laravel_template_engine::Recipient::new(&subscriber.email);
+    if let Some(name) = &subscriber.name {
+        recipient = recipient.name(name);
+    }
+    if let Some(locale) = &subscriber.locale {
+        recipient = recipient.locale(locale);
+    }
+    let queued = laravel_template_engine::mail(crate::templates::CampaignTemplate {
+        subscriber: recipient,
+        list: list_name.to_owned(),
+        unsubscribe_url: unsubscribe_url.clone(),
+    })
+    .template(id)
+    .header("List-Unsubscribe", format!("<{unsubscribe_url}>"))
+    .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
+    .send()
+    .await?;
+    if queued == 0 {
+        return Err(laravel::Error::msg(format!(
+            "template {id} is gone, or doesn't send to `subscriber`"
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(not(feature = "template-engine"))]
+#[allow(clippy::unused_async)]
+async fn send_template(_: &Campaign, _: &str, _: &Subscriber) -> laravel::Result<()> {
+    Err(laravel::Error::msg(
+        "this campaign uses a template: enable the `template-engine` feature of laravel-mailing-list",
+    ))
+}
+
+/// Checks that `id` names an email template of the type `mailing-list.campaign`.
+#[cfg(feature = "template-engine")]
+async fn check_template(id: &str) -> laravel::Result<()> {
+    use laravel_template_engine::{Kind, Template};
+
+    let id: i64 = id
+        .parse()
+        .map_err(|_| laravel::Error::msg("the campaign doesn't name a template"))?;
+    let template = Template::find(id)
+        .await?
+        .ok_or_else(|| laravel::Error::msg(format!("there is no template {id}")))?;
+    if template.type_key != "mailing-list.campaign" || template.kind != Kind::Mail {
+        return Err(laravel::Error::msg(format!(
+            "template {id} isn't an email template of the type `mailing-list.campaign`"
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(not(feature = "template-engine"))]
+#[allow(clippy::unused_async)]
+async fn check_template(_: &str) -> laravel::Result<()> {
     Ok(())
 }
 

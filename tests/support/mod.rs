@@ -125,3 +125,27 @@ pub async fn mailchimp_app(envs: &[(&'static str, &'static str)]) -> Application
     app.command("migrate").await.assert_successful();
     app
 }
+
+/// A test application on SQLite in memory with laravel-template-engine and a local list, `blog`.
+#[cfg(feature = "template-engine")]
+pub async fn template_engine_app() -> Application {
+    let mut connection = ConnectionConfig::new("sqlite::memory:");
+    connection.max_connections = 1;
+    let app = Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_config(move |config, _| {
+            config.database.default = "app".into();
+            config.database.add_connection("app", connection);
+        })
+        .with_providers(|providers| {
+            providers.add(laravel_template_engine::TemplateEngineServiceProvider::new());
+            providers.add(
+                MailingListServiceProvider::new()
+                    .with_template_engine()
+                    .list("blog", List::local().name("AxVi blog")),
+            );
+        })
+        .create();
+    app.command("migrate").await.assert_successful();
+    app
+}

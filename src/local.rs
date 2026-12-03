@@ -80,6 +80,13 @@ async fn send_confirmation(list: &ListConfig, mut subscriber: Subscriber) -> lar
     let settings = config();
     let expires = i64::from(settings.confirm_expires_days).days();
     let url = laravel::url::temporary_signed_route(routes::confirm, expires, subscriber.id)?;
+    if from_template_engine(list, &subscriber, &url, settings.confirm_expires_days).await? {
+        update!(subscriber {
+            confirmation_sent_at: laravel::now(),
+        })
+        .await?;
+        return Ok(());
+    }
     let mailable = ConfirmSubscription {
         subject: settings.confirm_subject.replace("{list}", &list.name),
         list: list.name.clone(),
@@ -93,6 +100,44 @@ async fn send_confirmation(list: &ListConfig, mut subscriber: Subscriber) -> lar
     })
     .await?;
     Ok(())
+}
+
+/// Sends the confirmation through laravel-template-engine when an active `mailing-list.confirm`
+/// template exists. Returns whether it did.
+#[cfg(feature = "template-engine")]
+async fn from_template_engine(
+    list: &ListConfig,
+    subscriber: &Subscriber,
+    url: &str,
+    expires_days: u32,
+) -> laravel::Result<bool> {
+    let enabled = laravel::resolve::<crate::UseTemplateEngine>()
+        .await
+        .is_ok_and(|use_it| use_it.0);
+    if !enabled {
+        return Ok(false);
+    }
+    let mut recipient = laravel_template_engine::Recipient::new(&subscriber.email);
+    if let Some(name) = &subscriber.name {
+        recipient = recipient.name(name);
+    }
+    if let Some(locale) = &subscriber.locale {
+        recipient = recipient.locale(locale);
+    }
+    let queued = laravel_template_engine::send(crate::templates::ConfirmationTemplate {
+        subscriber: recipient,
+        list: list.name.clone(),
+        url: url.to_owned(),
+        expires_days,
+    })
+    .await?;
+    Ok(queued > 0)
+}
+
+#[cfg(not(feature = "template-engine"))]
+#[allow(clippy::unused_async)]
+async fn from_template_engine(_: &ListConfig, _: &Subscriber, _: &str, _: u32) -> laravel::Result<bool> {
+    Ok(false)
 }
 
 /// The email with the link that confirms a subscription. Its view is

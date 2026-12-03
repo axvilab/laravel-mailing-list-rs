@@ -89,6 +89,8 @@ pub enum Format {
     Markdown,
     /// HTML.
     Html,
+    /// A `mailing-list.campaign` template of laravel-template-engine; `body` holds its id.
+    Template,
 }
 
 /// Where a campaign stands.
