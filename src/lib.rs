@@ -62,6 +62,7 @@ use crate::lists::Lists;
 #[derive(Clone, Debug, Default)]
 pub struct MailingListServiceProvider {
     lists: BTreeMap<String, ListConfig>,
+    #[cfg(feature = "template-engine")]
     template_engine: bool,
 }
 
@@ -109,6 +110,7 @@ impl MailingListServiceProvider {
 }
 
 /// Whether the application asked for the template engine with `with_template_engine`.
+#[cfg(feature = "template-engine")]
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct UseTemplateEngine(pub(crate) bool);
 
@@ -123,6 +125,7 @@ impl ServiceProvider for MailingListServiceProvider {
         app.views()
             .namespace("mailing-list", laravel::embed!("resources/views"));
         app.instance(Lists(Arc::new(self.lists.clone())));
+        #[cfg(feature = "template-engine")]
         app.instance(UseTemplateEngine(self.template_engine));
         let config = app.config().section::<MailingListConfig>().clone();
         app.routing().web(move |route| routes::register(route, &config));
