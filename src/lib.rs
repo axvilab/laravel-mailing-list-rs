@@ -29,6 +29,7 @@
 //! ```
 
 mod campaigns;
+mod commands;
 mod config;
 mod email;
 pub mod events;
@@ -41,6 +42,7 @@ mod render;
 mod routes;
 #[cfg(feature = "template-engine")]
 pub mod templates;
+pub mod transfer;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

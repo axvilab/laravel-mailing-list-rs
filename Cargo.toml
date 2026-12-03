@@ -30,6 +30,7 @@ mysql = ["laravel-rust/database-mysql"]
 laravel-rust = { version = "0.1.5", default-features = false, features = ["database"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+csv = "1"
 tracing = "0.1"
 md-5 = { version = "0.11", optional = true }
 laravel-template-engine = { version = "0.4", path = "../laravel-template-engine-rs", optional = true }
