@@ -38,3 +38,18 @@ pub struct Forgotten {
     /// The address.
     pub email: String,
 }
+
+/// Every delivery of a campaign is done.
+#[derive(Clone, Debug, Event)]
+pub struct CampaignFinished {
+    /// The campaign.
+    pub campaign_id: i64,
+    /// The list's key.
+    pub list: String,
+    /// How many the mailer accepted.
+    pub sent: u64,
+    /// How many the mailer refused.
+    pub failed: u64,
+    /// How many were skipped because the person left or was suppressed.
+    pub skipped: u64,
+}

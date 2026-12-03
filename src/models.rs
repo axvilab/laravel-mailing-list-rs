@@ -79,3 +79,99 @@ pub struct Suppression {
     /// When it last changed.
     pub updated_at: Option<Timestamp>,
 }
+
+/// What a campaign's body is written in. Both are `MiniJinja` templates rendered for each
+/// subscriber; Markdown is turned into HTML afterwards.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Format {
+    /// Markdown.
+    Markdown,
+    /// HTML.
+    Html,
+}
+
+/// Where a campaign stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum CampaignStatus {
+    /// Written, not sent. Can still change.
+    Draft,
+    /// Going out.
+    Sending,
+    /// Every delivery is done.
+    Sent,
+    /// Stopped: deliveries not yet claimed are skipped.
+    Cancelled,
+}
+
+/// One mail to every confirmed subscriber of a `local` list.
+#[model(table = "mailing_list_campaigns")]
+pub struct Campaign {
+    /// The key.
+    pub id: i64,
+    /// The list's key.
+    pub list: String,
+    /// The subject.
+    pub subject: String,
+    /// What `body` is written in.
+    pub format: Format,
+    /// The body: a `MiniJinja` template that sees `subscriber`, `list` and `unsubscribe_url`.
+    pub body: String,
+    /// A plain-text part. Without it, the text part is generated from the HTML.
+    pub text: Option<String>,
+    /// Where it stands.
+    pub status: CampaignStatus,
+    /// When sending started.
+    pub started_at: Option<Timestamp>,
+    /// When every delivery row was created.
+    pub prepared_at: Option<Timestamp>,
+    /// When the last delivery was done.
+    pub finished_at: Option<Timestamp>,
+    /// When the row was created.
+    pub created_at: Option<Timestamp>,
+    /// When the row last changed.
+    pub updated_at: Option<Timestamp>,
+}
+
+/// Where one subscriber's copy of a campaign stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum DeliveryStatus {
+    /// Waiting for a worker.
+    Pending,
+    /// A worker claimed it. A row left here by a crash is "unknown": the mail may or may not have
+    /// left, so it is never resent automatically.
+    Sending,
+    /// The mailer accepted it.
+    Sent,
+    /// The mailer refused it; `error` says why.
+    Failed,
+    /// Not sent: the subscriber left, was suppressed, or the campaign was cancelled.
+    Skipped,
+}
+
+/// One subscriber's copy of a campaign. The unique key on (campaign, subscriber) is what makes
+/// a campaign go to each subscriber at most once.
+#[model(table = "mailing_list_deliveries")]
+pub struct Delivery {
+    /// The key.
+    pub id: i64,
+    /// The campaign.
+    pub campaign_id: i64,
+    /// The subscriber.
+    pub subscriber_id: i64,
+    /// Where it stands.
+    pub status: DeliveryStatus,
+    /// How many times a worker claimed it.
+    #[default]
+    pub attempts: i32,
+    /// Why the mailer refused it.
+    pub error: Option<String>,
+    /// When the mailer accepted it.
+    pub sent_at: Option<Timestamp>,
+    /// When the row was created.
+    pub created_at: Option<Timestamp>,
+    /// When the row last changed.
+    pub updated_at: Option<Timestamp>,
+}

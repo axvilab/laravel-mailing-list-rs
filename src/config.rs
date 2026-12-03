@@ -35,6 +35,9 @@ pub struct MailingListConfig {
     /// The subject of the confirmation email. `{list}` becomes the list's name.
     #[env("MAILING_LIST_CONFIRM_SUBJECT", default = "Confirm your subscription to {list}".to_owned())]
     pub confirm_subject: String,
+    /// How many campaign emails go out a second, across every worker. `0` means no limit.
+    #[env("MAILING_LIST_PER_SECOND", default = 10)]
+    pub per_second: u32,
     /// How many days an unconfirmed subscription is kept before `mailing-list:prune` deletes it.
     #[env("MAILING_LIST_PRUNE_PENDING_DAYS", default = 30)]
     pub prune_pending_days: u32,

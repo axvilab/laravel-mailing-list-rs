@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::campaigns::CampaignDraft;
 use crate::email::Email;
 use crate::local;
 use crate::models::Status;
@@ -150,6 +151,12 @@ impl ListHandle {
     #[must_use]
     pub fn config(&self) -> &ListConfig {
         &self.config
+    }
+
+    /// Starts a campaign for this list: add a body with `markdown` or `html`, then `create` it as a
+    /// draft and `send` it. Only `local` lists send campaigns.
+    pub fn campaign(&self, subject: impl Into<String>) -> CampaignDraft {
+        CampaignDraft::new(self.config.clone(), subject.into())
     }
 
     /// Starts a subscription: the person gets an email with a link to confirm it.

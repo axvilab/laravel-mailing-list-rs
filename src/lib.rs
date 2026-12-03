@@ -28,12 +28,14 @@
 //! # }
 //! ```
 
+mod campaigns;
 mod config;
 mod email;
 pub mod events;
 pub mod lists;
 mod local;
 pub mod models;
+mod render;
 mod routes;
 
 use std::collections::BTreeMap;
@@ -43,6 +45,7 @@ use laravel::config::{Config, Env};
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
 
+pub use crate::campaigns::{CampaignDraft, CampaignMail, PrepareCampaign, SendDeliveries, Stats};
 pub use crate::config::MailingListConfig;
 pub use crate::email::Email;
 pub use crate::lists::{Driver, List, ListConfig, ListHandle, Subscribed, Subscription};
