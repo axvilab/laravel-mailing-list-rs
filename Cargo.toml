@@ -1,6 +1,6 @@
 [package]
 name = "laravel-mailing-list"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT OR Apache-2.0"
@@ -27,18 +27,18 @@ postgres = ["laravel-rust/database-postgres"]
 mysql = ["laravel-rust/database-mysql"]
 
 [dependencies]
-laravel-rust = { version = "0.1.5", default-features = false, features = ["database"] }
+laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 csv = "1"
 tracing = "0.1"
 md-5 = { version = "0.11", optional = true }
-laravel-template-engine = { version = "0.4", optional = true }
+laravel-template-engine = { version = "0.5", optional = true }
 minijinja = { version = "~3.1", default-features = false, features = ["builtins", "fuel", "std_collections"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 [dev-dependencies]
-laravel-rust = { version = "0.1.5", default-features = false, features = ["database", "database-sqlite", "minijinja"] }
+laravel-rust = { version = "0.2", default-features = false, features = ["database", "database-sqlite", "minijinja"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 serde_json = "1"
 

@@ -116,6 +116,8 @@ impl MailingListServiceProvider {
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct UseTemplateEngine(pub(crate) bool);
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 impl ServiceProvider for MailingListServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
@@ -123,7 +125,7 @@ impl ServiceProvider for MailingListServiceProvider {
 
     fn register(&self, app: &mut Registrar) {
         app.discover(env!("CARGO_CRATE_NAME"));
-        app.migrations().add(laravel::db::migrations!("database/migrations"));
+        app.migrations().add(migrations());
         app.views()
             .namespace("mailing-list", laravel::embed!("resources/views"));
         app.instance(Lists(Arc::new(self.lists.clone())));
