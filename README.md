@@ -395,6 +395,10 @@ MAILING_LIST_TEST_MYSQL_URL=mysql://root:secret@127.0.0.1:53306/mailing \
     cargo test --features postgres,mysql,mailchimp,template-engine
 ```
 
+## Support
+
+If laravel-mailing-list saves you time, you can support its development by getting one of my books. They're about Rust and Laravel Rust, written for Laravel developers: [axvi.dev/books](https://axvi.dev/books).
+
 ## License
 
 Licensed under either of
