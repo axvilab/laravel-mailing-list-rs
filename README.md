@@ -227,7 +227,7 @@ people may get the email twice. Copies the mailer refused are retried with
 With the `mailchimp` feature, a list can keep its members in a Mailchimp audience:
 
 ```toml
-laravel-mailing-list = { version = "0.2", features = ["mailchimp"] }
+laravel-mailing-list = { version = "0.3", features = ["mailchimp"] }
 ```
 
 ```rust
@@ -260,7 +260,7 @@ With the `template-engine` feature, the people who run the business edit the tex
 without a deploy. Register both providers:
 
 ```toml
-laravel-mailing-list = { version = "0.2", features = ["template-engine"] }
+laravel-mailing-list = { version = "0.3", features = ["template-engine"] }
 ```
 
 ```rust

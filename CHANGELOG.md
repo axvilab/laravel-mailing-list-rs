@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-09
+
+### Changed
+
+- Requires Laravel Rust 0.3 and, with the `template-engine` feature, laravel-template-engine 0.6.
+  Applications on Laravel Rust 0.2 stay on laravel-mailing-list 0.2.
+
 ## [0.2.0] - 2026-12-04
 
 ### Changed
