@@ -14,7 +14,7 @@ use crate::models::{Campaign, Status, Subscriber, Suppression, SuppressionReason
 use crate::transfer::{ImportMode, export_csv, import_csv};
 
 /// Import subscribers from a CSV file with an `email` column, and optionally `name` and `locale`.
-#[command("mailing-list:import")]
+#[command("mailing-list:import", isolatable)]
 pub async fn import(
     /// The list's key.
     list: String,
