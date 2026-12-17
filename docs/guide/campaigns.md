@@ -40,7 +40,7 @@ The plain-text part is made from the HTML. To write it yourself add `.text(..)`.
 
 ```rust
 let preview = campaign.preview("Ann", "ann@example.com").await?;
-let page = mail::render(preview.clone()).await?;
+let page = mail::render(preview.clone())?;
 mail::to("me@example.com").send(preview).await?;
 ```
 
