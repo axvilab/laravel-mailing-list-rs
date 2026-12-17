@@ -11,6 +11,7 @@ use laravel::config::database::ConnectionConfig;
 use laravel::event::{Event, listener};
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::Request;
+use laravel::mail;
 use laravel::model::create;
 use laravel::schedule::{self, Schedule};
 use laravel::testing::prelude::*;
@@ -127,6 +128,11 @@ async fn a_list_from_code() -> laravel::Result<()> {
             )
             .create()
             .await?;
+        let preview = campaign.preview("Ann", "ann@example.com").await?;
+        let page = mail::render(preview.clone())?;
+        mail::to("me@example.com").send(preview).await?;
+        assert!(page.html().is_some_and(|html| html.contains("Hi Ann")));
+
         let stats = campaign.stats().await?;
         campaign.cancel().await?;
         assert_eq!(stats.sent, 0);
