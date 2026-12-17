@@ -131,6 +131,25 @@ pub struct Stats {
 }
 
 impl Campaign {
+    /// The mail a person called `name` at `email` would get, without sending it: for a preview
+    /// page, or for a test copy to yourself with `mail::to(..).send(..)`. Its unsubscribe link
+    /// leads to the home page, so a test copy can't unsubscribe anyone.
+    ///
+    /// # Errors
+    ///
+    /// When the body doesn't render, the list is gone, or the campaign is a template of
+    /// laravel-template-engine, which has a preview of its own.
+    pub async fn preview(&self, name: &str, email: &str) -> laravel::Result<CampaignMail> {
+        if self.format == Format::Template {
+            return Err(laravel::Error::msg(format!(
+                "campaign {} is a template: preview it with laravel-template-engine",
+                self.id
+            )));
+        }
+        let list = lists::get(&self.list).await?.config().name.clone();
+        CampaignMail::render(self, &list, Some(name), email, laravel::url::to("/"))
+    }
+
     /// Starts sending a draft. The work happens in queued jobs.
     ///
     /// # Errors
@@ -517,13 +536,29 @@ pub struct CampaignMail {
 impl CampaignMail {
     fn new(campaign: &Campaign, list: &str, subscriber: &Subscriber) -> laravel::Result<Self> {
         let unsubscribe_url = laravel::url::signed_route(routes::unsubscribe, subscriber.id)?;
+        Self::render(
+            campaign,
+            list,
+            subscriber.name.as_deref(),
+            &subscriber.email,
+            unsubscribe_url,
+        )
+    }
+
+    fn render(
+        campaign: &Campaign,
+        list: &str,
+        name: Option<&str>,
+        email: &str,
+        unsubscribe_url: String,
+    ) -> laravel::Result<Self> {
         let rendered = render(
             campaign.format,
             &campaign.body,
             campaign.text.as_deref(),
             &Recipient {
-                name: subscriber.name.as_deref(),
-                email: &subscriber.email,
+                name,
+                email,
                 list,
                 unsubscribe_url: &unsubscribe_url,
             },
