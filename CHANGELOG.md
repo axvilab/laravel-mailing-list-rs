@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.2] - 2026-12-17
+
+### Fixed
+
+- The subscribe form answers an address without a dot in its domain, such as `ann@localhost`, with an
+  error under the field instead of a server error.
+
 ## [0.4.1] - 2026-12-17
 
 ### Changed

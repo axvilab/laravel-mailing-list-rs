@@ -4,11 +4,12 @@
 
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
-use laravel::validation::ValidRequest;
+use laravel::validation::{ValidRequest, invalid};
 use laravel::view::{data, view};
 use serde::{Deserialize, Serialize};
 
 use crate::config::MailingListConfig;
+use crate::email::Email;
 use crate::lists::{self, Subscribed, Subscription};
 use crate::local;
 use crate::models::{Status, Subscriber};
@@ -69,6 +70,10 @@ pub async fn subscribe(
     let Ok(list) = lists::get(&params.list).await else {
         return Err(laravel::abort(404));
     };
+    // The `email` rule takes `ann@localhost`, a list doesn't
+    if Email::parse(&form.email).is_err() {
+        invalid!(email => "The email field must be a valid email address.");
+    }
     let mut subscription = Subscription::new(form.email).ip(request.ip().to_string());
     if let Some(name) = form.name {
         subscription = subscription.name(name);
