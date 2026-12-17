@@ -275,6 +275,20 @@ async fn forget_erases_the_consent_record(connection: ConnectionConfig) -> larav
     .await
 }
 
+async fn a_wrong_address_is_an_error_under_the_field(connection: ConnectionConfig) -> laravel::Result<()> {
+    let app = support::app(connection, &[]).await;
+
+    for email in ["not-an-email", "ann@localhost"] {
+        app.post("/mailing-list/blog/subscribe")
+            .json(json!({ "email": email }))
+            .await
+            .assert_status(422)
+            .assert_json_path("errors.email.0", "The email field must be a valid email address.");
+    }
+
+    Ok(())
+}
+
 async fn the_subscribe_route(connection: ConnectionConfig) -> laravel::Result<()> {
     let app = support::app(connection, &[]).await;
     let mail = app.scope(async || mail::fake()).await;
@@ -303,10 +317,6 @@ async fn the_subscribe_route(connection: ConnectionConfig) -> laravel::Result<()
         .assert_ok()
         .assert_see("check your inbox");
 
-    app.post("/mailing-list/blog/subscribe")
-        .json(json!({ "email": "not-an-email" }))
-        .await
-        .assert_status(422);
     app.post("/mailing-list/nope/subscribe")
         .json(json!({ "email": "jo@example.com" }))
         .await
@@ -372,6 +382,7 @@ on_each_database! {
     lists_are_separate => "mailing_lists",
     suppressed_addresses_get_nothing => "mailing_suppressed",
     forget_erases_the_consent_record => "mailing_forget",
+    a_wrong_address_is_an_error_under_the_field => "mailing_address",
     the_subscribe_route => "mailing_route",
     the_prefix_and_the_subscribe_route_are_settings => "mailing_prefix",
 }
