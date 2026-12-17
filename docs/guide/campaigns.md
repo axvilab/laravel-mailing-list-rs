@@ -36,6 +36,17 @@ the list.
 
 The plain-text part is made from the HTML. To write it yourself add `.text(..)`.
 
+## Look at it first
+
+```rust
+let preview = campaign.preview("Ann", "ann@example.com").await?;
+let page = mail::render(preview.clone()).await?;
+mail::to("me@example.com").send(preview).await?;
+```
+
+`preview` is the mail as that person would get it. `mail::render` gives its HTML for a page, and sending it makes a test copy for
+yourself. Nobody on the list gets anything, and the unsubscribe link of a preview leads to the home page.
+
 ## How fast
 
 Ten emails a second over all workers, so your mail provider doesn't turn you away. Set another number in

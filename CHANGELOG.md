@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Campaign::preview`: the mail as a person would get it, for a preview page or a test copy to yourself.
+
 ## [0.4.2] - 2026-12-17
 
 ### Fixed

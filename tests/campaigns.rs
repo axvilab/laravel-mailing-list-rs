@@ -24,6 +24,31 @@ async fn subscriber(list: &str, email: &str, name: Option<&str>, status: Status)
     .await
 }
 
+async fn a_preview_sends_nothing(connection: ConnectionConfig) -> laravel::Result<()> {
+    let app = support::app(connection, &[]).await;
+    let mail = app.scope(async || mail::fake()).await;
+
+    app.scope(async || {
+        let campaign = lists::get("blog")
+            .await?
+            .campaign("December news")
+            .markdown("# Hi {{ subscriber.name }}")
+            .create()
+            .await?;
+        let preview = campaign.preview("Ann", "ann@example.com").await?;
+        assert_eq!(preview.subject, "December news");
+        assert_eq!(preview.list, "AxVi blog");
+        assert!(preview.html.contains("<h1>Hi Ann</h1>"), "{}", preview.html);
+        assert!(!preview.unsubscribe_url.contains("unsubscribe"));
+        assert_eq!(Campaign::find_or_fail(campaign.id).await?.status, CampaignStatus::Draft);
+        assert_eq!(Delivery::query().count().await?, 0);
+        Ok::<_, laravel::Error>(())
+    })
+    .await?;
+    mail.assert_nothing_sent();
+    Ok(())
+}
+
 async fn goes_to_confirmed_subscribers_once(connection: ConnectionConfig) -> laravel::Result<()> {
     let app = support::app(connection, &[]).await;
     let (mail, events) = app.scope(async || (mail::fake(), event::fake())).await;
@@ -262,6 +287,7 @@ async fn cancelling_and_mistakes(connection: ConnectionConfig) -> laravel::Resul
 }
 
 on_each_database! {
+    a_preview_sends_nothing => "mailing_preview",
     goes_to_confirmed_subscribers_once => "mailing_campaign",
     running_jobs_again_sends_nothing_twice => "mailing_rerun",
     unknown_and_failed_deliveries_wait_for_a_decision => "mailing_unknown",
