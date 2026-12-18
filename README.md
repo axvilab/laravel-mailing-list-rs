@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/axvilab/laravel-mailing-list-rs/main/assets/logo.png" alt="laravel-mailing-list" width="128">
+</p>
+
 # laravel-mailing-list
 
 [![Crates.io](https://img.shields.io/crates/v/laravel-mailing-list.svg)](https://crates.io/crates/laravel-mailing-list)
