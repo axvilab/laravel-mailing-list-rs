@@ -1,0 +1,16 @@
+{
+    "This link has expired": "Este enlace ha caducado",
+    "You're subscribed": "Te has suscrito & listo",
+    "Unsubscribe": "Darse de baja",
+    "Unsubscribe from :list?": "¿Darse de baja de :list?",
+    "Hi :name, please confirm your subscription": "Hola, :name: confirma tu suscripción",
+    "You asked to get :list. Confirm it's you, and you're in:": "Pediste recibir :list. Confirma que eres tú:",
+    "Confirm your subscription to {list}": "Confirma tu suscripción a {list}",
+    "The link works for :count days. If you didn't ask for this, ignore this email and you won't hear from us.": {
+        "one": "El enlace funciona :count día.",
+        "other": "El enlace funciona :count días."
+    },
+    "Almost there: check your inbox and confirm your subscription.": "Casi listo: revisa tu correo.",
+    "Confirmation links work for a limited time. Subscribe to :list again and we'll send you a fresh one.": "Suscríbete otra vez a :list.",
+    "You get this because you subscribed to :list.": "Recibes esto porque te suscribiste a :list."
+}

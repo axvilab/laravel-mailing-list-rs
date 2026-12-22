@@ -3,7 +3,7 @@
 {% block content %}
 {{ content|safe }}
 <p style="margin-top: 32px; font-size: 12px; color: #8a94a0;">
-    You get this because you subscribed to {{ list }}.
-    <a href="{{ unsubscribe_url }}" style="color: #8a94a0;">Unsubscribe</a>
+    {{ __("You get this because you subscribed to :list.", list=list) }}
+    <a href="{{ unsubscribe_url }}" style="color: #8a94a0;">{{ __("Unsubscribe") }}</a>
 </p>
 {% endblock %}

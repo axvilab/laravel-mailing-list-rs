@@ -1,8 +1,19 @@
 #![allow(dead_code, unused_macros, unused_imports)]
 
 use laravel::config::database::ConnectionConfig;
+use laravel::container::Registrar;
+use laravel::foundation::ServiceProvider;
 use laravel::testing::prelude::*;
 use laravel_mailing_list::{List, MailingListServiceProvider};
+
+/// The application's own Spanish, which `APP_LOCALE=es` chooses.
+struct Spanish;
+
+impl ServiceProvider for Spanish {
+    fn register(&self, app: &mut Registrar) {
+        app.translations(laravel::embed!("tests/lang"));
+    }
+}
 
 /// A test application with two local lists, `blog` and `news`, its tables migrated, and a home
 /// page. `envs` sets environment variables, such as the package's settings.
@@ -15,6 +26,7 @@ pub async fn app(connection: ConnectionConfig, envs: &[(&'static str, &'static s
             config.database.add_connection("app", connection);
         })
         .with_providers(|providers| {
+            providers.add(Spanish);
             providers.add(
                 MailingListServiceProvider::new()
                     .list("blog", List::local().name("AxVi blog"))

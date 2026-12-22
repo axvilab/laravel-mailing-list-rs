@@ -2,8 +2,10 @@
 {% import "laravel::mail.components" as mail %}
 
 {% block content %}
-<h1>{% if name %}Hi {{ name }}, please{% else %}Please{% endif %} confirm your subscription</h1>
-<p>You asked to get {{ list }}. Confirm it's you, and you're in:</p>
-{{ mail.button("Confirm subscription", url) }}
-<p>The link works for {{ expires_days }} days. If you didn't ask for this, ignore this email and you won't hear from us.</p>
+{%- set link_works = "The link works for :count days. If you didn't ask for this, ignore this email and you won't hear from us." %}
+<h1>{% if name %}{{ __("Hi :name, please confirm your subscription", name=name) }}{% else %}{{ __("Please confirm your subscription") }}{% endif %}</h1>
+{#- A text with an apostrophe is let through as it is, so its values are escaped here #}
+<p>{{ __("You asked to get :list. Confirm it's you, and you're in:", list=list|e)|safe }}</p>
+{{ mail.button(__("Confirm subscription"), url) }}
+<p>{{ trans_choice(expires_days, link_works, link_works)|safe }}</p>
 {% endblock %}

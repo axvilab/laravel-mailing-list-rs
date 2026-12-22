@@ -1,5 +1,5 @@
 {% extends "mailing-list::layout" %}
 {% block content %}
-<h1>You're subscribed</h1>
-<p>Thank you for confirming. {{ email }} will now get {{ list }}.</p>
+<h1>{{ __("You're subscribed")|safe }}</h1>
+<p>{{ __("Thank you for confirming. :email will now get :list.", email=email, list=list) }}</p>
 {% endblock %}

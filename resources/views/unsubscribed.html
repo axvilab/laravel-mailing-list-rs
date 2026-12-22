@@ -1,5 +1,5 @@
 {% extends "mailing-list::layout" %}
 {% block content %}
-<h1>You're unsubscribed</h1>
-<p>{{ email }} no longer gets {{ list }}. Sorry to see you go.</p>
+<h1>{{ __("You're unsubscribed")|safe }}</h1>
+<p>{{ __(":email no longer gets :list. Sorry to see you go.", email=email, list=list) }}</p>
 {% endblock %}

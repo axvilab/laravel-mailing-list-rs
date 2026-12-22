@@ -8,6 +8,7 @@
 //! itself.
 
 use laravel::db::{self, values};
+use laravel::lang;
 use laravel::mail::{self, Mailable, Message};
 use laravel::model::{create, update};
 use laravel::queue::{Queueable, job};
@@ -397,7 +398,13 @@ async fn deliver(campaign: &Campaign, list_name: &str, subscriber_id: i64) -> la
         send_template(campaign, list_name, &subscriber).await
     } else {
         match CampaignMail::new(campaign, list_name, &subscriber) {
-            Ok(mail) => mail::to(subscriber.email.as_str()).send(mail).await.map(|_| ()),
+            Ok(mail) => {
+                let mut message = mail::to(subscriber.email.as_str());
+                if let Some(locale) = &subscriber.locale {
+                    message = message.locale(locale);
+                }
+                message.send(mail).await.map(|_| ())
+            }
             Err(error) => Err(error),
         }
     };
@@ -586,8 +593,9 @@ impl Mailable for CampaignMail {
             .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
         if let Some(text) = &self.text {
             message = message.text(format!(
-                "{text}\n\n--\nUnsubscribe from {}: {}\n",
-                self.list, self.unsubscribe_url
+                "{text}\n\n--\n{} {}\n",
+                lang::get!("Unsubscribe from :list:", list = self.list),
+                self.unsubscribe_url
             ));
         }
         Ok(message)

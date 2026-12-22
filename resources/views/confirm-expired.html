@@ -1,5 +1,6 @@
 {% extends "mailing-list::layout" %}
 {% block content %}
-<h1>This link has expired</h1>
-<p>Confirmation links work for a limited time. Subscribe {% if list %}to {{ list }} {% endif %}again and we'll send you a fresh one.</p>
+<h1>{{ __("This link has expired") }}</h1>
+{#- A text with an apostrophe is let through as it is, so its values are escaped here #}
+<p>{% if list %}{{ __("Confirmation links work for a limited time. Subscribe to :list again and we'll send you a fresh one.", list=list|e)|safe }}{% else %}{{ __("Confirmation links work for a limited time. Subscribe again and we'll send you a fresh one.")|safe }}{% endif %}</p>
 {% endblock %}
