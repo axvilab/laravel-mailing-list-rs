@@ -3,6 +3,7 @@
 //! `laravel::url::route` or register them on routes of its own.
 
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
+use laravel::lang;
 use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
 use laravel::view::{data, view};
@@ -72,7 +73,7 @@ pub async fn subscribe(
     };
     // The `email` rule takes `ann@localhost`, a list doesn't
     if Email::parse(&form.email).is_err() {
-        invalid!(email => "The email field must be a valid email address.");
+        invalid!(email => lang::get!("The :attribute field must be a valid email address.", attribute = lang::get!("email")));
     }
     let mut subscription = Subscription::new(form.email).ip(request.ip().to_string());
     if let Some(name) = form.name {
@@ -85,11 +86,10 @@ pub async fn subscribe(
     let (status, message) = match outcome {
         Subscribed::Pending => (
             "pending",
-            "Almost there: check your inbox and confirm your subscription.",
+            lang::get!("Almost there: check your inbox and confirm your subscription."),
         ),
-        Subscribed::AlreadySubscribed => ("subscribed", "You're already subscribed."),
+        Subscribed::AlreadySubscribed => ("subscribed", lang::get!("You're already subscribed.")),
     };
-    let message = message.to_owned();
 
     if request.wants_json() {
         return Ok(Json(SubscribeAnswer { status, message }).into_response());
@@ -110,14 +110,21 @@ pub async fn subscribe(
 /// When the database, the queue or the view fails.
 pub async fn confirm(Params(id): Params<i64>, request: Request) -> laravel::Result<Response> {
     if !request.has_valid_signature() {
-        return Ok(view("mailing-list::confirm-expired", data! { list => None::<String> })
-            .into_response()
-            .with_status(StatusCode::FORBIDDEN));
+        return Ok(view(
+            "mailing-list::confirm-expired",
+            data! { locale => locale(), list => None::<String> },
+        )
+        .into_response()
+        .with_status(StatusCode::FORBIDDEN));
     }
     let subscriber = Subscriber::find_or_fail(id).await?;
     let list = list_name(&subscriber).await;
     let subscriber = local::confirm(subscriber).await?;
-    Ok(view("mailing-list::confirmed", data! { list, email => subscriber.email }).into_response())
+    Ok(view(
+        "mailing-list::confirmed",
+        data! { locale => locale(), list, email => subscriber.email },
+    )
+    .into_response())
 }
 
 /// `GET /{prefix}/unsubscribe/{subscriber}`, signed: asks before unsubscribing, because mail
@@ -134,7 +141,7 @@ pub async fn unsubscribe_page(Params(id): Params<i64>, request: Request) -> lara
     let action = request.full_url();
     Ok(view(
         "mailing-list::unsubscribe",
-        data! { list, email => subscriber.email, unsubscribed, action },
+        data! { locale => locale(), list, email => subscriber.email, unsubscribed, action },
     )
     .into_response())
 }
@@ -150,7 +157,16 @@ pub async fn unsubscribe(Params(id): Params<i64>, request: Request) -> laravel::
     let subscriber = Subscriber::find_or_fail(id).await?;
     let list = list_name(&subscriber).await;
     let subscriber = local::leave(subscriber).await?;
-    Ok(view("mailing-list::unsubscribed", data! { list, email => subscriber.email }).into_response())
+    Ok(view(
+        "mailing-list::unsubscribed",
+        data! { locale => locale(), list, email => subscriber.email },
+    )
+    .into_response())
+}
+
+/// The current language as HTML writes it, such as `pt-BR`.
+fn locale() -> String {
+    lang::locale().replace('_', "-")
 }
 
 /// The list's name for people, or its key when the application no longer declares it.

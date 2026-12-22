@@ -1,13 +1,13 @@
 {% extends "mailing-list::layout" %}
 {% block content %}
 {% if unsubscribed %}
-<h1>You're unsubscribed</h1>
-<p>{{ email }} no longer gets {{ list }}.</p>
+<h1>{{ __("You're unsubscribed")|safe }}</h1>
+<p>{{ __(":email no longer gets :list.", email=email, list=list) }}</p>
 {% else %}
-<h1>Unsubscribe from {{ list }}?</h1>
-<p>{{ email }} will stop getting these emails.</p>
+<h1>{{ __("Unsubscribe from :list?", list=list) }}</h1>
+<p>{{ __(":email will stop getting these emails.", email=email) }}</p>
 <form method="post" action="{{ action }}">
-    <button type="submit">Unsubscribe</button>
+    <button type="submit">{{ __("Unsubscribe") }}</button>
 </form>
 {% endif %}
 {% endblock %}

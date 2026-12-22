@@ -1,5 +1,6 @@
 //! The `local` driver: subscribers in the application's database.
 
+use laravel::lang;
 use laravel::mail::{self, Mailable, Message};
 use laravel::model::{FoundOrCreated, create, update};
 use laravel::prelude::*;
@@ -88,18 +89,36 @@ async fn send_confirmation(list: &ListConfig, mut subscriber: Subscriber) -> lar
         return Ok(());
     }
     let mailable = ConfirmSubscription {
-        subject: settings.confirm_subject.replace("{list}", &list.name),
+        subject: confirm_subject(&settings.confirm_subject, subscriber.locale.as_deref()).replace("{list}", &list.name),
         list: list.name.clone(),
         name: subscriber.name.clone(),
         url,
         expires_days: settings.confirm_expires_days,
     };
-    mail::to(subscriber.email.as_str()).queue(mailable).await?;
+    let mut message = mail::to(subscriber.email.as_str());
+    if let Some(locale) = &subscriber.locale {
+        message = message.locale(locale);
+    }
+    message.queue(mailable).await?;
     update!(subscriber {
         confirmation_sent_at: laravel::now(),
     })
     .await?;
     Ok(())
+}
+
+/// The subject in the subscriber's language, or in the current one when theirs isn't known.
+fn confirm_subject(subject: &str, locale: Option<&str>) -> String {
+    let Some(locale) = locale else {
+        return lang::get!(subject);
+    };
+
+    let current = lang::locale();
+    lang::set_locale(locale);
+    let translated = lang::get!(subject);
+    lang::set_locale(current);
+
+    translated
 }
 
 /// Sends the confirmation through laravel-template-engine when an active `mailing-list.confirm`

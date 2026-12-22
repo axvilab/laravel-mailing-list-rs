@@ -4,6 +4,17 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-22
+
+### Added
+
+- The pages, the emails and the answers of the subscribe route are translated by the application's `lang` files, with
+  the English texts as the keys. The confirmation and the campaigns go out in the subscriber's language, when it is known.
+
+### Changed
+
+- Laravel Rust 0.5 is required.
+
 ## [0.4.3] - 2026-12-17
 
 ### Added
