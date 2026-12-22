@@ -6,11 +6,11 @@ order: 1
 
 # Installation
 
-You need Laravel Rust 0.4 and Rust 1.99 or later.
+You need Laravel Rust 0.5 and Rust 1.99 or later.
 
 ```toml
 [dependencies]
-laravel-mailing-list = "0.4"
+laravel-mailing-list = "0.5"
 ```
 
 ## Name your lists

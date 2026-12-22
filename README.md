@@ -31,6 +31,7 @@ campaign.send().await?;
 - A list of addresses that get nothing
 - CSV import and export
 - Mailchimp lists behind the same calls, with the feature `mailchimp`
+- Pages and emails in your visitors' languages, from your application's `lang` files
 - Texts your team edits in several languages, with the feature `template-engine`
 - SQLite, PostgreSQL, MySQL and MariaDB
 
@@ -38,7 +39,7 @@ campaign.send().await?;
 
 ```toml
 [dependencies]
-laravel-mailing-list = "0.4"
+laravel-mailing-list = "0.5"
 ```
 
 Name your lists in `src/app.rs`:
