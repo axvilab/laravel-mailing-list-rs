@@ -9,7 +9,7 @@ order: 7
 If your list lives in Mailchimp already, name its audience:
 
 ```toml
-laravel-mailing-list = { version = "0.5", features = ["mailchimp"] }
+laravel-mailing-list = { version = "0.6", features = ["mailchimp"] }
 ```
 
 ```rust

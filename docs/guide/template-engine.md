@@ -10,7 +10,7 @@ With [laravel-template-engine](https://crates.io/crates/laravel-template-engine)
 you need:
 
 ```toml
-laravel-mailing-list = { version = "0.5", features = ["template-engine"] }
+laravel-mailing-list = { version = "0.6", features = ["template-engine"] }
 ```
 
 ```rust

@@ -39,7 +39,7 @@ campaign.send().await?;
 
 ```toml
 [dependencies]
-laravel-mailing-list = "0.5"
+laravel-mailing-list = "0.6"
 ```
 
 Name your lists in `src/app.rs`:
